@@ -42,7 +42,7 @@ final class JoyConService: ObservableObject {
     func startListening() {
         guard !isListening else { return }
         isListening = true
-        GCController.startWirelessControllerDiscovery()
+        GCController.startWirelessControllerDiscovery(completionHandler: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(controllersDidConnect),
             name: .GCControllerDidConnect, object: nil)
@@ -160,11 +160,11 @@ final class JoyConService: ObservableObject {
         bindButton(gamepad.leftStick.button, key: "stickClick") { [weak self] in self?.onConfirm?() }
     }
 
-    private func bindButton(_ element: GCGamepadElement?, key: String, action: @escaping () -> Void) {
+    private func bindButton(_ element: GCControllerButtonInput?, key: String, action: @escaping () -> Void) {
         guard let element else { return }
-        element.valueChangedHandler = { [weak self] _, value in
+        element.valueChangedHandler = { [weak self] _, value, pressed in
             Task { @MainActor in
-                self?.updateButton(key: key, value: value, action: action)
+                self?.updateButton(key: key, value: value, pressed: pressed, action: action)
             }
         }
     }
