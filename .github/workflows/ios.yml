@@ -28,7 +28,7 @@ jobs:
           xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen | head -n 1)"
           test -n "$xcodegen_binary"
           echo "$(dirname "$xcodegen_binary")" >> "$GITHUB_PATH"
-          xcodegen --version
+          "$xcodegen_binary" --version
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml
