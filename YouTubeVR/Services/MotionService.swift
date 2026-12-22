@@ -17,6 +17,7 @@ final class MotionService: ObservableObject {
     private var baseQuaternion = CMQuaternion(x: 0, y: 0, z: 0, w: 1)
     private var currentQuaternion = CMQuaternion(x: 0, y: 0, z: 0, w: 1)
     private var hasBase = false
+    private var hasReceivedMotion = false
 
     init() {
         isMotionAvailable = manager.isDeviceMotionAvailable
@@ -25,7 +26,9 @@ final class MotionService: ObservableObject {
     func start() {
         guard manager.isDeviceMotionAvailable, !isTracking else { return }
         manager.deviceMotionUpdateInterval = 1.0 / 60.0
-        manager.startDeviceMotionUpdates(using: .xArbitraryZVertical) { [weak self] motion, _ in
+        hasBase = false
+        hasReceivedMotion = false
+        manager.startDeviceMotionUpdates(using: .xArbitraryZVertical, to: .main) { [weak self] motion, _ in
             guard let motion = motion else { return }
             let q = motion.attitude.quaternion
             Task { @MainActor in
@@ -42,6 +45,10 @@ final class MotionService: ObservableObject {
 
     /// Makes the current head orientation the "forward" direction.
     func recenter() {
+        guard hasReceivedMotion else {
+            displayQuaternion = CMQuaternion(x: 0, y: 0, z: 0, w: 1)
+            return
+        }
         baseQuaternion = currentQuaternion
         hasBase = true
         displayQuaternion = CMQuaternion(x: 0, y: 0, z: 0, w: 1)
@@ -49,6 +56,7 @@ final class MotionService: ObservableObject {
 
     private func handle(quaternion: CMQuaternion) {
         currentQuaternion = quaternion
+        hasReceivedMotion = true
         if !hasBase {
             baseQuaternion = quaternion
             hasBase = true

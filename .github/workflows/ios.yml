@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-ipa:
     name: Build iOS archive and IPA
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
