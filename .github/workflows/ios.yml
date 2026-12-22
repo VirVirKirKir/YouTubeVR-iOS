@@ -1,0 +1,62 @@
+name: Build YouTubeVR IPA
+
+on:
+  push:
+    branches:
+      - arena/4a62a4e2-youtubevr-ios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    name: Build iOS archive and IPA
+    runs-on: macos-15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Generate Xcode project
+        run: xcodegen generate --spec project.yml
+
+      - name: Validate configuration files
+        run: |
+          plutil -lint YouTubeVR/Info.plist
+          python3 -m json.tool YouTubeVR/Assets.xcassets/AppIcon.appiconset/Contents.json >/dev/null
+          python3 -m json.tool YouTubeVR/Assets.xcassets/AccentColor.colorset/Contents.json >/dev/null
+
+      - name: Build Release archive for iOS
+        run: |
+          xcodebuild \
+            -project YouTubeVR.xcodeproj \
+            -scheme YouTubeVR \
+            -destination 'generic/platform=iOS' \
+            -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            -archivePath "$RUNNER_TEMP/YouTubeVR.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            BUILD_LIBRARY_FOR_DISTRIBUTION=YES
+
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/ipa"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/YouTubeVR.xcarchive/Products/Applications/YouTubeVR.app" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -r "$RUNNER_TEMP/YouTubeVR-unsigned.ipa" Payload)
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YouTubeVR-unsigned-IPA
+          path: ${{ runner.temp }}/YouTubeVR-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14

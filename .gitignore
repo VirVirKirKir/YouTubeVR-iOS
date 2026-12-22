@@ -1,0 +1,20 @@
+# Xcode / derived data
+.DS_Store
+*.xcuserstate
+*.xcscopeservice
+xcuserdata/
+DerivedData/
+build/
+YouTubeVR.xcodeproj/
+YouTubeVR.xcworkspace/
+*.xcarchive
+
+# Local configuration and credentials — never commit these.
+*.xcconfig
+GoogleService-Info.plist
+secrets/
+.env
+
+# CI packages
+*.ipa
+*.zip
