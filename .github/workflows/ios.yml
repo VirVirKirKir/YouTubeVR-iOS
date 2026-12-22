@@ -17,12 +17,18 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Build XcodeGen from the official source tag
+      - name: Install XcodeGen 2.49.1 from GitHub Releases
         run: |
-          git clone --depth 1 --branch 2.49.1 https://github.com/yonaskolb/XcodeGen.git "$RUNNER_TEMP/XcodeGen"
-          cd "$RUNNER_TEMP/XcodeGen"
-          swift build -c release
-          echo "$RUNNER_TEMP/XcodeGen/.build/release" >> "$GITHUB_PATH"
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/xcodegen"
+          curl --fail --location --retry 3 --connect-timeout 20 \
+            --output "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          unzip -q -o "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          xcodegen_binary="$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen | head -n 1)"
+          test -n "$xcodegen_binary"
+          echo "$(dirname "$xcodegen_binary")" >> "$GITHUB_PATH"
+          xcodegen --version
 
       - name: Generate Xcode project
         run: xcodegen generate --spec project.yml

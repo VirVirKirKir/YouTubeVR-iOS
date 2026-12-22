@@ -1,5 +1,6 @@
 import SwiftUI
 import SceneKit
+import QuartzCore
 
 /// Interactive 3D model of the LEFT Joy-Con (green).
 /// The stick tilts and buttons light up in real time with actual Joy-Con input.

@@ -143,7 +143,7 @@ struct VRView: View {
 
                         Spacer()
 
-                        if joyConService.isConnected {
+                        if joyConService.isLeftJoyCon {
                             JoyConModelView(
                                 stickX: joyConService.stickX,
                                 stickY: joyConService.stickY,

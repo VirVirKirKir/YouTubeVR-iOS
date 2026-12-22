@@ -111,7 +111,7 @@ struct LoginView: View {
 
             Button("Save API key") {
                 AppSettings.apiKey = apiKey.trimmingCharacters(in: .whitespacesAndNewlines)
-                Task { await youTubeService.loadTrending() }
+                Task { @MainActor in await youTubeService.loadTrending() }
             }
             .buttonStyle(.borderedProminent)
             .tint(.gray)

@@ -39,7 +39,7 @@ struct ContentView: View {
             youTubeService.authService = authService
             authService.restoreSession()
             joyConService.startListening()
-            Task { await youTubeService.loadTrending() }
+            Task { @MainActor in await youTubeService.loadTrending() }
         }
     }
 }

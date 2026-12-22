@@ -88,10 +88,17 @@ final class AuthService: ObservableObject {
     // MARK: - Session lifecycle
 
     func restoreSession() {
-        guard let token = accessToken, !token.isEmpty else { return }
-        isSignedIn = true
-        Task {
-            _ = await validAccessToken()
+        guard let token = accessToken, !token.isEmpty else {
+            isSignedIn = false
+            return
+        }
+        Task { @MainActor in
+            let validToken = await validAccessToken()
+            guard validToken != nil else {
+                isSignedIn = false
+                return
+            }
+            isSignedIn = true
             await fetchUserInfo()
         }
     }
@@ -202,13 +209,16 @@ final class AuthService: ObservableObject {
         guard let token = accessToken, !token.isEmpty else { return nil }
         if let expiry = Double(keychain.string(forKey: expiryKey) ?? ""),
            Date().timeIntervalSince1970 > expiry - 60 {
-            await refreshAccessToken()
+            let refreshedSuccessfully = await refreshAccessToken()
+            guard refreshedSuccessfully, let refreshed = accessToken, !refreshed.isEmpty else {
+                return nil
+            }
         }
         return accessToken
     }
 
-    private func refreshAccessToken() async {
-        guard let refresh = keychain.string(forKey: refreshTokenKey), !refresh.isEmpty else { return }
+    private func refreshAccessToken() async -> Bool {
+        guard let refresh = keychain.string(forKey: refreshTokenKey), !refresh.isEmpty else { return false }
         var fields: [(String, String)] = [
             ("refresh_token", refresh),
             ("client_id", clientID),
@@ -217,7 +227,7 @@ final class AuthService: ObservableObject {
         if !clientSecret.isEmpty {
             fields.append(("client_secret", clientSecret))
         }
-        _ = await requestToken(fields, isRefresh: true)
+        return await requestToken(fields, isRefresh: true)
     }
 
     /// Sends an OAuth token request using the required form-encoded POST body.
@@ -262,7 +272,7 @@ final class AuthService: ObservableObject {
     }
 
     private func fetchUserInfo() async {
-        guard let token = accessToken else { return }
+        guard let token = await validAccessToken() else { return }
         var request = URLRequest(url: URL(string: "https://openidconnect.googleapis.com/v1/userinfo")!)
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         do {

@@ -39,7 +39,7 @@ struct HomeView: View {
             .navigationTitle("YouTube VR")
             .searchable(text: $searchText, prompt: "Search YouTube")
             .onSubmit(of: .search) {
-                Task { await youTubeService.search(searchText) }
+                Task { @MainActor in await youTubeService.search(searchText) }
             }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
