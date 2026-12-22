@@ -91,7 +91,12 @@ final class YouTubeService: ObservableObject {
     // MARK: - Requests
 
     private func makeRequest(path: String, queryItems: [URLQueryItem]) async throws -> Data {
-        let token = await authService?.validAccessToken()
+        let token: String?
+        if let authService {
+            token = await authService.validAccessToken()
+        } else {
+            token = nil
+        }
         var components = URLComponents(string: "https://www.googleapis.com/youtube/v3/\(path)")!
         var items = queryItems
 
@@ -164,7 +169,8 @@ final class YouTubeService: ObservableObject {
     }
 
     private func fetchSubscriptions() async throws -> [Channel] {
-        guard let token = await authService?.validAccessToken(), !token.isEmpty else {
+        guard let authService else { throw YouTubeServiceError.requiresSignIn }
+        guard let token = await authService.validAccessToken(), !token.isEmpty else {
             throw YouTubeServiceError.requiresSignIn
         }
         let data = try await makeRequest(path: "subscriptions", queryItems: [
