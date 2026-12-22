@@ -30,7 +30,7 @@ enum AuthError: LocalizedError {
 /// Google OAuth 2.0 authorization for YouTube Data API v3.
 /// Uses the native iOS reversed-client-ID callback and PKCE, with tokens in Keychain.
 @MainActor
-final class AuthService: ObservableObject {
+final class AuthService: NSObject, ObservableObject {
     @Published private(set) var isSignedIn = false
     @Published private(set) var userEmail: String?
     @Published private(set) var userName: String?
