@@ -104,7 +104,7 @@ struct VRMenuSceneView: UIViewRepresentable {
 
             let footer = makeTextNode(fontSize: 22, color: UIColor(white: 0.65, alpha: 1))
             footer?.position = SCNVector3(-3.1, -1.65, 0.05)
-            setText(footer, "L / stick click: select    ZL: back    −: section    Capture: recenter", fontSize: 22, color: UIColor(white: 0.65, alpha: 1))
+            setText(footer, "L / stick click: select    ZL: back    −: section    Capture: recenter", fontSize: 22, color: UIColor(white: 0.65, alpha: 1), maxWidth: 6.8)
             world.addChildNode(footer)
 
             let cameraNode = SCNNode()
@@ -150,14 +150,27 @@ struct VRMenuSceneView: UIViewRepresentable {
             return node
         }
 
-        private func setText(_ node: SCNNode?, _ value: String, fontSize: CGFloat, color: UIColor) {
+        private func setText(_ node: SCNNode?, _ value: String, fontSize: CGFloat, color: UIColor, maxWidth: CGFloat? = nil) {
             guard let node else { return }
             let text = SCNText(string: value, extrusionDepth: 0)
-            text.font = UFont.systemFont(ofSize: fontSize, weight: .semibold)
+            text.font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
             text.height = 0.01
             text.firstMaterial?.diffuse.contents = color
             text.firstMaterial?.lightingModel = .constant
+            text.firstMaterial?.isDoubleSided = true
             node.geometry = text
+
+            // SCNText uses font-point geometry. Scale it into the small world
+            // occupied by the menu cards and shrink long labels to fit.
+            let baseScale: CGFloat = 0.018
+            var scale = baseScale
+            if let maxWidth, !value.isEmpty {
+                let estimatedWidth = CGFloat(value.count) * fontSize * 0.52 * baseScale
+                if estimatedWidth > maxWidth {
+                    scale = baseScale * (maxWidth / estimatedWidth)
+                }
+            }
+            node.scale = SCNVector3(Float(scale), Float(scale), Float(scale))
         }
 
         func update(quaternion: CMQuaternion,
@@ -174,8 +187,8 @@ struct VRMenuSceneView: UIViewRepresentable {
             guard signature != contentSignature else { return }
             contentSignature = signature
 
-            setText(headerNode, shortened(title, 42), fontSize: 54, color: .white)
-            setText(subtitleNode, shortened(subtitle, 70), fontSize: 25, color: UIColor(white: 0.75, alpha: 1))
+            setText(headerNode, shortened(title, 42), fontSize: 54, color: .white, maxWidth: 7.0)
+            setText(subtitleNode, shortened(subtitle, 70), fontSize: 25, color: UIColor(white: 0.75, alpha: 1), maxWidth: 7.0)
 
             for index in 0..<6 {
                 guard index < items.count else {
@@ -191,8 +204,8 @@ struct VRMenuSceneView: UIViewRepresentable {
                 cardBackgrounds[index].geometry?.firstMaterial?.diffuse.contents = index == selectedIndex
                     ? UIColor(red: 0.65, green: 0.05, blue: 0.08, alpha: 1)
                     : UIColor(red: 0.12, green: 0.12, blue: 0.14, alpha: 1)
-                setText(cardTitleNodes[index], shortened(item.title, 25), fontSize: 27, color: .white)
-                setText(cardChannelNodes[index], shortened(item.channelTitle, 28), fontSize: 21, color: UIColor(white: 0.72, alpha: 1))
+                setText(cardTitleNodes[index], shortened(item.title, 25), fontSize: 27, color: .white, maxWidth: 1.25)
+                setText(cardChannelNodes[index], shortened(item.channelTitle, 28), fontSize: 21, color: UIColor(white: 0.72, alpha: 1), maxWidth: 1.25)
             }
         }
 

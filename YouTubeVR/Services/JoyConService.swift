@@ -83,16 +83,25 @@ final class JoyConService: ObservableObject {
         let vendor = candidate.vendorName ?? ""
         let displayName = vendor.isEmpty ? category : "\(category) · \(vendor)"
         let looksLikeJoyCon = category.localizedCaseInsensitiveContains("joy-con")
+            || category.localizedCaseInsensitiveContains("joycon")
             || vendor.localizedCaseInsensitiveContains("nintendo")
-        let isLeft = category.localizedCaseInsensitiveContains("(L)")
-            || category.localizedCaseInsensitiveContains("left")
-
-        // Prefer a left Joy-Con; accept any Joy-Con; accept a gamepad as fallback.
-        if let _ = controller {
-            if isLeftJoyCon && !isLeft { return }
-            if !looksLikeJoyCon && isLeftJoyCon { return }
+        let normalizedCategory = category.lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+        let isLeft = normalizedCategory.contains("(l)")
+            || normalizedCategory.contains("left")
+            || normalizedCategory.contains("joy-con-l")
+            || normalizedCategory.contains("joycon-l")
+            || normalizedCategory.hasSuffix("-l")
+        // A lone right Joy-Con is not the requested controller. Prefer a left
+        // Joy-Con when both sides are connected, but retain a conventional
+        // gamepad as a fallback for devices that do not expose Joy-Con names.
+        if looksLikeJoyCon && !isLeft {
+            return
         }
-        if controller != nil && !looksLikeJoyCon && !isLeft { return }
+        if let current = controller {
+            if isLeftJoyCon && !(looksLikeJoyCon && isLeft) { return }
+            if current !== candidate && isJoyCon && !looksLikeJoyCon { return }
+        }
 
         stopFallback()
         buttonStates.removeAll()
@@ -101,7 +110,7 @@ final class JoyConService: ObservableObject {
         isConnected = true
         controllerName = displayName
         isJoyCon = looksLikeJoyCon
-        isLeftJoyCon = isLeft
+        isLeftJoyCon = looksLikeJoyCon && isLeft
 
         if let gamepad = candidate.extendedGamepad {
             bindGamepad(gamepad)
@@ -128,7 +137,7 @@ final class JoyConService: ObservableObject {
     private func bindGamepad(_ gamepad: GCExtendedGamepad?) {
         guard let gamepad else { return }
 
-        gamepad.leftStick.valueChangedHandler = { [weak self] _, x, y in
+        gamepad.leftThumbstick.valueChangedHandler = { [weak self] _, x, y in
             Task { @MainActor in
                 guard let self else { return }
                 self.stickX = x
@@ -157,7 +166,7 @@ final class JoyConService: ObservableObject {
         bindButton(gamepad.buttonMenu, key: "minus") { [weak self] in self?.onMenuButton?() }
         bindButton(gamepad.buttonOptions, key: "options") { [weak self] in self?.onMenuButton?() }
         bindButton(gamepad.buttonHome, key: "capture") { [weak self] in self?.onHomeButton?() }
-        bindButton(gamepad.leftStick.button, key: "stickClick") { [weak self] in self?.onConfirm?() }
+        bindButton(gamepad.leftThumbstickButton, key: "stickClick") { [weak self] in self?.onConfirm?() }
     }
 
     private func bindButton(_ element: GCControllerButtonInput?, key: String, action: @escaping () -> Void) {
@@ -191,17 +200,22 @@ final class JoyConService: ObservableObject {
         fallbackProfile = profile
 
         let stick = findDPad(in: profile, aliases: ["Left Thumbstick", "Left Stick", "leftThumbstick"])
-        fallbackStick = stick
         let dpad = findDPad(in: profile, aliases: ["Direction Pad", "D-pad", "directionPad"])
+        // Some iOS versions expose a lone Joy-Con's stick only as its
+        // Direction Pad. In that case use its axes and avoid firing the same
+        // navigation twice through both axes and digital button callbacks.
+        fallbackStick = stick ?? dpad
 
-        bindFallbackButton(dpad?.up ?? findButton(in: profile, aliases: ["D-pad Up", "Up"]),
-                           key: "dpadUp") { [weak self] in self?.onDPad?(.up) }
-        bindFallbackButton(dpad?.down ?? findButton(in: profile, aliases: ["D-pad Down", "Down"]),
-                           key: "dpadDown") { [weak self] in self?.onDPad?(.down) }
-        bindFallbackButton(dpad?.left ?? findButton(in: profile, aliases: ["D-pad Left", "Left"]),
-                           key: "dpadLeft") { [weak self] in self?.onDPad?(.left) }
-        bindFallbackButton(dpad?.right ?? findButton(in: profile, aliases: ["D-pad Right", "Right"]),
-                           key: "dpadRight") { [weak self] in self?.onDPad?(.right) }
+        if stick != nil || dpad == nil {
+            bindFallbackButton(dpad?.up ?? findButton(in: profile, aliases: ["D-pad Up", "Up"]),
+                               key: "dpadUp") { [weak self] in self?.onDPad?(.up) }
+            bindFallbackButton(dpad?.down ?? findButton(in: profile, aliases: ["D-pad Down", "Down"]),
+                               key: "dpadDown") { [weak self] in self?.onDPad?(.down) }
+            bindFallbackButton(dpad?.left ?? findButton(in: profile, aliases: ["D-pad Left", "Left"]),
+                               key: "dpadLeft") { [weak self] in self?.onDPad?(.left) }
+            bindFallbackButton(dpad?.right ?? findButton(in: profile, aliases: ["D-pad Right", "Right"]),
+                               key: "dpadRight") { [weak self] in self?.onDPad?(.right) }
+        }
 
         bindFallbackButton(findButton(in: profile, aliases: ["Left Shoulder", "L", "leftShoulder"]),
                            key: "L") { [weak self] in self?.onConfirm?() }

@@ -6,7 +6,7 @@ struct ContentView: View {
     @EnvironmentObject private var motionService: MotionService
     @EnvironmentObject private var joyConService: JoyConService
 
-    @State private var selectedTab = 0
+    @State private var selectedTab = 1
 
     var body: some View {
         TabView(selection: $selectedTab) {

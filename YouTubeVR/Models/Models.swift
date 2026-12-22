@@ -130,6 +130,7 @@ enum AppSettings {
         static let apiKey = "settings.youtube_api_key"
         static let clientID = "settings.google_oauth_client_id"
         static let clientSecret = "settings.google_oauth_client_secret"
+        static let redirectURI = "settings.google_oauth_redirect_uri"
         static let stereoMode = "settings.vr_stereo_mode"
         static let sensitivity = "settings.vr_sensitivity"
     }
