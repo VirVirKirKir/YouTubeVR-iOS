@@ -20,10 +20,19 @@ struct ContentView: View {
                             Image(systemName: "xmark")
                                 .font(.system(size: 22, weight: .medium))
                                 .foregroundStyle(.white)
-                                .padding(12)
-                                .background(Color.black.opacity(0.45), in: Circle())
                         }
                         .buttonStyle(.plain)
+                        .padding(16)
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        Menu {
+                            Button("Recenter") { motionService.recenter() }
+                            Button("Exit VR") { isVRMode = false }
+                        } label: {
+                            Image(systemName: "ellipsis.vertical")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(.white)
+                        }
                         .padding(16)
                     }
             } else {

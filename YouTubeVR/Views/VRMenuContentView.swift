@@ -97,17 +97,19 @@ private struct VRMenuEye<Content: View>: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let scale = max(0.1, min(geometry.size.width / 700, geometry.size.height / 420))
+            // The reference menu floats inside a large, dark eye/room rather
+            // than filling the complete eye with a grid of cards.
+            let scale = max(0.1, min(geometry.size.width / 870, geometry.size.height / 560))
             ZStack {
-                RoundedRectangle(cornerRadius: 28)
-                    .fill(Color(red: 0.105, green: 0.115, blue: 0.135))
-                RoundedRectangle(cornerRadius: 28)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 76)
+                    .fill(Color(red: 0.055, green: 0.065, blue: 0.080))
+                RoundedRectangle(cornerRadius: 76)
+                    .stroke(Color.white.opacity(0.035), lineWidth: 1)
                 content
                     .scaleEffect(scale)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .clipShape(RoundedRectangle(cornerRadius: 76))
         }
     }
 }
