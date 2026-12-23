@@ -182,8 +182,13 @@ final class YouTubeService: ObservableObject {
         return response.items.map { item in
             Channel(id: item.id,
                     title: item.snippet.title,
-                    thumbnailURL: item.snippet.thumbnails.medium?.url.flatMap { URL(string: $0) })
+                    thumbnailURL: channelThumbnailURL(item.snippet.thumbnails))
         }
+    }
+
+    private func channelThumbnailURL(_ thumbnails: Thumbnails) -> URL? {
+        guard let value = thumbnails.medium?.url else { return nil }
+        return URL(string: value)
     }
 
     private func fetchChannelVideos(channelID: String) async throws -> [Video] {

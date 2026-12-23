@@ -65,13 +65,17 @@ struct VRMenuSceneView: UIViewRepresentable {
             let ambient = SCNLight()
             ambient.type = .ambient
             ambient.intensity = 0.8
-            scene.rootNode.addChildNode(SCNNode(light: ambient))
+            let ambientNode = SCNNode()
+            ambientNode.light = ambient
+            scene.rootNode.addChildNode(ambientNode)
 
             let key = SCNLight()
             key.type = .directional
             key.intensity = 1.0
-            key.position = SCNVector3(2, 3, 4)
-            scene.rootNode.addChildNode(SCNNode(light: key))
+            let keyNode = SCNNode()
+            keyNode.position = SCNVector3(2, 3, 4)
+            keyNode.light = key
+            scene.rootNode.addChildNode(keyNode)
 
             // Dark virtual room / backdrop.
             let backdrop = SCNNode(geometry: SCNPlane(width: 8, height: 5))
@@ -82,11 +86,15 @@ struct VRMenuSceneView: UIViewRepresentable {
 
             headerNode = makeTextNode(fontSize: 54, color: .white)
             headerNode?.position = SCNVector3(-3.1, 1.75, 0.05)
-            world.addChildNode(headerNode)
+            if let node = headerNode {
+                world.addChildNode(node)
+            }
 
             subtitleNode = makeTextNode(fontSize: 25, color: UIColor(white: 0.75, alpha: 1))
             subtitleNode?.position = SCNVector3(-3.1, 1.35, 0.05)
-            world.addChildNode(subtitleNode)
+            if let node = subtitleNode {
+                world.addChildNode(node)
+            }
 
             // Six large cards: three columns by two rows, like a VR video shelf.
             let xs: [Float] = [-1.65, 0, 1.65]
@@ -94,7 +102,7 @@ struct VRMenuSceneView: UIViewRepresentable {
             for row in 0..<2 {
                 for column in 0..<3 {
                     let card = makeCard()
-                    card.position = SCNVector3(xs[column], ys[row], 0)
+                    card.node.position = SCNVector3(xs[column], ys[row], 0)
                     world.addChildNode(card.node)
                     cardBackgrounds.append(card.background)
                     cardTitleNodes.append(card.title)
@@ -103,7 +111,7 @@ struct VRMenuSceneView: UIViewRepresentable {
             }
 
             let footer = makeTextNode(fontSize: 22, color: UIColor(white: 0.65, alpha: 1))
-            footer?.position = SCNVector3(-3.1, -1.65, 0.05)
+            footer.position = SCNVector3(-3.1, -1.65, 0.05)
             setText(footer, "L / stick click: select    ZL: back    −: section    Capture: recenter", fontSize: 22, color: UIColor(white: 0.65, alpha: 1), maxWidth: 6.8)
             world.addChildNode(footer)
 
@@ -134,11 +142,11 @@ struct VRMenuSceneView: UIViewRepresentable {
             node.addChildNode(accent)
 
             let title = makeTextNode(fontSize: 27, color: .white)
-            title?.position = SCNVector3(-0.60, 0.10, 0.04)
+            title.position = SCNVector3(-0.60, 0.10, 0.04)
             node.addChildNode(title)
 
             let channel = makeTextNode(fontSize: 21, color: UIColor(white: 0.72, alpha: 1))
-            channel?.position = SCNVector3(-0.60, -0.22, 0.04)
+            channel.position = SCNVector3(-0.60, -0.22, 0.04)
             node.addChildNode(channel)
 
             return (node, background, title, channel)
@@ -154,7 +162,6 @@ struct VRMenuSceneView: UIViewRepresentable {
             guard let node else { return }
             let text = SCNText(string: value, extrusionDepth: 0)
             text.font = UIFont.systemFont(ofSize: fontSize, weight: .semibold)
-            text.height = 0.01
             text.firstMaterial?.diffuse.contents = color
             text.firstMaterial?.lightingModel = .constant
             text.firstMaterial?.isDoubleSided = true

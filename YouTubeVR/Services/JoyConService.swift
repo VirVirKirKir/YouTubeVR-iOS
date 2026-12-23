@@ -196,7 +196,7 @@ final class JoyConService: ObservableObject {
     // MARK: - Physical profile fallback (lone Joy-Con)
 
     private func bindFallback(_ candidate: GCController) {
-        guard let profile = candidate.physicalInputProfile else { return }
+        let profile = candidate.physicalInputProfile
         fallbackProfile = profile
 
         let stick = findDPad(in: profile, aliases: ["Left Thumbstick", "Left Stick", "leftThumbstick"])

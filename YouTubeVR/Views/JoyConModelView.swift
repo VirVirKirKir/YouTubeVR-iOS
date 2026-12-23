@@ -47,37 +47,43 @@ struct JoyConModelView: UIViewRepresentable {
             let ambient = SCNLight()
             ambient.type = .ambient
             ambient.intensity = 0.55
-            scene.rootNode.addChildNode(SCNNode(light: ambient))
+            let ambientNode = SCNNode()
+            ambientNode.light = ambient
+            scene.rootNode.addChildNode(ambientNode)
 
             let key = SCNLight()
             key.type = .directional
             key.intensity = 1.1
-            key.position = SCNVector3(2, 3, 2)
-            scene.rootNode.addChildNode(SCNNode(light: key))
+            let keyNode = SCNNode()
+            keyNode.position = SCNVector3(2, 3, 2)
+            keyNode.light = key
+            scene.rootNode.addChildNode(keyNode)
 
             let fill = SCNLight()
             fill.type = .omni
             fill.intensity = 0.5
-            fill.position = SCNVector3(-2, 1, 2)
-            scene.rootNode.addChildNode(SCNNode(light: fill))
+            let fillNode = SCNNode()
+            fillNode.position = SCNVector3(-2, 1, 2)
+            fillNode.light = fill
+            scene.rootNode.addChildNode(fillNode)
 
             // --- Materials ---
             let green = SCNMaterial()
             green.diffuse.contents = UIColor(red: 0.10, green: 0.80, blue: 0.30, alpha: 1)
-            green.roughness = 0.35
-            green.metalness = 0.05
+            green.roughness.contents = 0.35
+            green.metalness.contents = 0.05
 
             let greenDark = SCNMaterial()
             greenDark.diffuse.contents = UIColor(red: 0.05, green: 0.55, blue: 0.20, alpha: 1)
-            greenDark.roughness = 0.4
+            greenDark.roughness.contents = 0.4
 
             let dark = SCNMaterial()
             dark.diffuse.contents = UIColor(red: 0.12, green: 0.12, blue: 0.13, alpha: 1)
-            dark.roughness = 0.5
+            dark.roughness.contents = 0.5
 
             let stickCapMat = SCNMaterial()
             stickCapMat.diffuse.contents = UIColor(red: 0.16, green: 0.16, blue: 0.17, alpha: 1)
-            stickCapMat.roughness = 0.65
+            stickCapMat.roughness.contents = 0.65
 
             // --- Body (rounded look: box + cylinder caps) ---
             let body = SCNNode(geometry: SCNBox(width: 1.05, height: 0.30, length: 2.05, chamferRadius: 0.09))
@@ -96,22 +102,22 @@ struct JoyConModelView: UIViewRepresentable {
             root.addChildNode(stick)
             stickGroup = stick
 
-            let stickBase = SCNNode(geometry: SCNCylinder(radius: 0.17, height: 0.05, radialSegments: 32))
+            let stickBase = SCNNode(geometry: SCNCylinder(radius: 0.17, height: 0.05))
             stickBase.geometry?.materials = [dark]
             stickBase.position = SCNVector3(0, 0.02, 0)
             stick.addChildNode(stickBase)
 
-            let shaft = SCNNode(geometry: SCNCylinder(radius: 0.085, height: 0.14, radialSegments: 24))
+            let shaft = SCNNode(geometry: SCNCylinder(radius: 0.085, height: 0.14))
             shaft.geometry?.materials = [dark]
             shaft.position = SCNVector3(0, 0.10, 0)
             stick.addChildNode(shaft)
 
-            let cap = SCNNode(geometry: SCNCylinder(radius: 0.20, height: 0.07, radialSegments: 32))
+            let cap = SCNNode(geometry: SCNCylinder(radius: 0.20, height: 0.07))
             cap.geometry?.materials = [stickCapMat]
             cap.position = SCNVector3(0, 0.19, 0)
             stick.addChildNode(cap)
 
-            let capTop = SCNNode(geometry: SCNCylinder(radius: 0.13, height: 0.03, radialSegments: 32))
+            let capTop = SCNNode(geometry: SCNCylinder(radius: 0.13, height: 0.03))
             capTop.geometry?.materials = [stickCapMat]
             capTop.position = SCNVector3(0, 0.235, 0)
             stick.addChildNode(capTop)
@@ -158,7 +164,7 @@ struct JoyConModelView: UIViewRepresentable {
             // --- LED indicator ---
             let ledMat = SCNMaterial()
             ledMat.diffuse.contents = UIColor(red: 0.2, green: 1.0, blue: 0.4, alpha: 1)
-            ledMat.emissive.contents = UIColor(red: 0.0, green: 0.8, blue: 0.2, alpha: 1)
+            ledMat.selfIllumination.contents = UIColor(red: 0.0, green: 0.8, blue: 0.2, alpha: 1)
             let led = SCNNode(geometry: SCNBox(width: 0.30, height: 0.02, length: 0.05, chamferRadius: 0.01))
             led.geometry?.materials = [ledMat]
             led.position = SCNVector3(0, 0.155, 0.95)
@@ -167,10 +173,10 @@ struct JoyConModelView: UIViewRepresentable {
             // --- Screws (front face corners) ---
             let screwMat = SCNMaterial()
             screwMat.diffuse.contents = UIColor(red: 0.35, green: 0.35, blue: 0.35, alpha: 1)
-            screwMat.metalness = 0.8
-            screwMat.roughness = 0.3
+            screwMat.metalness.contents = 0.8
+            screwMat.roughness.contents = 0.3
             for (sx, sz) in [(-0.42, -0.92), (0.42, -0.92), (-0.42, 0.92), (0.42, 0.92)] as [(Float, Float)] {
-                let screw = SCNNode(geometry: SCNCylinder(radius: 0.035, height: 0.02, radialSegments: 16))
+                let screw = SCNNode(geometry: SCNCylinder(radius: 0.035, height: 0.02))
                 screw.geometry?.materials = [screwMat]
                 screw.position = SCNVector3(sx, 0.155, sz)
                 root.addChildNode(screw)
@@ -179,8 +185,8 @@ struct JoyConModelView: UIViewRepresentable {
             // --- Pose + idle animation ---
             root.rotation = SCNVector4(1, 0, 0, -0.35) // tilt back slightly
             let float = SCNAction.sequence([
-                .moveBy(SCNVector3(0, 0.06, 0), duration: 1.6),
-                .moveBy(SCNVector3(0, -0.06, 0), duration: 1.6)
+                .move(by: SCNVector3(0, 0.06, 0), duration: 1.6),
+                .move(by: SCNVector3(0, -0.06, 0), duration: 1.6)
             ])
             root.runAction(.repeatForever(float))
 
@@ -198,7 +204,7 @@ struct JoyConModelView: UIViewRepresentable {
         }
 
         private func makeButton(radius: CGFloat, height: CGFloat, material: SCNMaterial) -> SCNNode {
-            let node = SCNNode(geometry: SCNCylinder(radius: radius, height: height, radialSegments: 24))
+            let node = SCNNode(geometry: SCNCylinder(radius: radius, height: height))
             node.geometry?.materials = [material]
             return node
         }
@@ -211,9 +217,9 @@ struct JoyConModelView: UIViewRepresentable {
             for (key, node) in buttonNodes {
                 guard let material = node.geometry?.materials.first else { continue }
                 if pressedButtons.contains(key) {
-                    material.emissive.contents = UIColor(red: 0.3, green: 1.0, blue: 0.5, alpha: 1)
+                    material.selfIllumination.contents = UIColor(red: 0.3, green: 1.0, blue: 0.5, alpha: 1)
                 } else {
-                    material.emissive.contents = UIColor.black
+                    material.selfIllumination.contents = UIColor.black
                 }
             }
         }
