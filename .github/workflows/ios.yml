@@ -48,6 +48,7 @@ jobs:
             -configuration Release \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             -archivePath "$RUNNER_TEMP/YouTubeVR.xcarchive" \
+            archive \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             BUILD_LIBRARY_FOR_DISTRIBUTION=YES
