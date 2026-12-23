@@ -6,33 +6,54 @@ struct ContentView: View {
     @EnvironmentObject private var motionService: MotionService
     @EnvironmentObject private var joyConService: JoyConService
 
-    @State private var selectedTab = 1
+    @State private var selectedTab = 0
+    @State private var isVRMode = true
 
     var body: some View {
-        TabView(selection: $selectedTab) {
-            HomeView()
-                .tabItem {
-                    Label("Home", systemImage: "house.fill")
-                }
-                .tag(0)
+        Group {
+            if isVRMode {
+                // VR is a full-screen experience, not a tab with a card grid
+                // and a tab bar underneath it.
+                VRView()
+                    .overlay(alignment: .topLeading) {
+                        Button(action: { isVRMode = false }) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 22, weight: .medium))
+                                .foregroundStyle(.white)
+                                .padding(12)
+                                .background(Color.black.opacity(0.45), in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .padding(16)
+                    }
+            } else {
+                TabView(selection: $selectedTab) {
+                    HomeView()
+                        .tabItem {
+                            Label("Home", systemImage: "house.fill")
+                        }
+                        .tag(0)
 
-            VRView()
-                .tabItem {
-                    Label("VR", systemImage: "viewfinder.circle.fill")
-                }
-                .tag(1)
+                    ControllerView()
+                        .tabItem {
+                            Label("Joy-Con", systemImage: "gamecontroller.fill")
+                        }
+                        .tag(2)
 
-            ControllerView()
-                .tabItem {
-                    Label("Joy-Con", systemImage: "gamecontroller.fill")
+                    SettingsView()
+                        .tabItem {
+                            Label("Settings", systemImage: "gearshape.fill")
+                        }
+                        .tag(3)
                 }
-                .tag(2)
-
-            SettingsView()
-                .tabItem {
-                    Label("Settings", systemImage: "gearshape.fill")
+                .overlay(alignment: .bottomTrailing) {
+                    Button("Enter VR") { isVRMode = true }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.red)
+                        .padding(.trailing, 16)
+                        .padding(.bottom, 58)
                 }
-                .tag(3)
+            }
         }
         .tint(.red)
         .onAppear {

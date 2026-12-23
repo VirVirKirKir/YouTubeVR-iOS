@@ -5,11 +5,18 @@ enum VRSection: String, CaseIterable {
     case home = "Home"
     case trending = "Trending"
     case subscriptions = "Subscriptions"
+    case library = "Library"
+    case history = "History"
+    case yourVideos = "Your videos"
+    case watchLater = "Watch later"
+    case likedVideos = "Liked videos"
     case search = "Search"
 }
 
-/// VR-first YouTube browser. The SceneKit menu reacts to CoreMotion and the
-/// left Joy-Con; the same data source powers the ordinary 2D Home tab.
+/// VR-first YouTube browser. The menu follows the YouTube VR reference:
+/// navigation on the left, the current video in the center and recommendations
+/// on the right. CoreMotion rotates the virtual room and GameController input
+/// keeps the same navigation available without touch.
 struct VRView: View {
     @EnvironmentObject private var authService: AuthService
     @EnvironmentObject private var youTubeService: YouTubeService
@@ -24,16 +31,13 @@ struct VRView: View {
     @State private var searchText = ""
     @State private var stereoMode = AppSettings.stereoMode
     @State private var nextStickMove = Date()
-    @State private var showHelp = false
 
-    private let cardsPerPage = 6
-    private let gridColumns = 3
-
-    // MARK: - Content
+    private let gridColumns = 1
 
     private var allItems: [Video] {
+        var items: [Video]
         if section == .subscriptions && !channelMode {
-            return youTubeService.channels.map { channel in
+            items = youTubeService.channels.map { channel in
                 Video(
                     id: channel.id,
                     title: channel.title,
@@ -42,121 +46,53 @@ struct VRView: View {
                         ?? URL(string: "https://i.ytimg.com/vi/aqz-KE-bpKQ/hqdefault.jpg")!
                 )
             }
+        } else {
+            items = youTubeService.videos
         }
-        return youTubeService.videos
+        return items.isEmpty ? Video.featured : items
     }
 
-    private var pageStart: Int {
-        (selectedIndex / cardsPerPage) * cardsPerPage
-    }
-
-    private var visibleItems: [Video] {
-        let start = min(pageStart, allItems.count)
-        return Array(allItems.dropFirst(start).prefix(cardsPerPage))
-    }
-
-    private var visibleSelectedIndex: Int {
-        max(0, selectedIndex - pageStart)
-    }
-
-    private var sceneTitle: String {
-        if channelMode { return "Channel videos" }
-        switch section {
-        case .home: return "YouTube VR · Home"
-        case .trending: return "YouTube VR · Trending"
-        case .subscriptions: return "Your subscriptions"
-        case .search: return "YouTube VR · Search"
-        }
-    }
-
-    private var sceneSubtitle: String {
+    private var statusMessage: String? {
         if let message = youTubeService.errorMessage, !message.isEmpty {
+            if message.localizedCaseInsensitiveContains("API key") {
+                return "Demo videos · add an API key or sign in in Settings"
+            }
             return message
         }
-        if allItems.isEmpty {
-            return "No items yet — add an API key or sign in with Google"
+        if !motionService.isMotionAvailable {
+            return "CoreMotion is unavailable on this device"
         }
-        return "\(allItems.count) items · \(motionService.isTracking ? "head tracking on" : "head tracking off")"
+        return nil
     }
-
-    // MARK: - View
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-
             if let video = selectedVideo {
                 VRPlayerView(video: video) {
                     selectedVideo = nil
                 }
             } else {
-                sceneView
-
-                VStack {
-                    HStack(spacing: 12) {
-                        Label(motionService.isTracking ? "Head tracking" : "Motion unavailable",
-                              systemImage: motionService.isTracking ? "location.fill" : "location.slash.fill")
-                            .font(.caption.bold())
-                        Spacer()
-                        Button("Recenter") { motionService.recenter() }
-                            .buttonStyle(.bordered)
-                        Button(stereoMode ? "Mono" : "Stereo") {
-                            stereoMode.toggle()
-                            AppSettings.stereoMode = stereoMode
-                        }
-                        .buttonStyle(.bordered)
+                VRMenuContentView(
+                    items: allItems,
+                    selectedIndex: selectedIndex,
+                    section: section,
+                    quaternion: motionService.displayQuaternion,
+                    stereoMode: stereoMode,
+                    isTracking: motionService.isTracking,
+                    isControllerConnected: joyConService.isConnected,
+                    statusMessage: statusMessage,
+                    onSelectSection: { activateSection($0) },
+                    onSelectItem: { selectedIndex = $0 },
+                    onOpenVideo: { selectedVideo = $0 },
+                    onSearch: { showSearch = true },
+                    onRecenter: { motionService.recenter() },
+                    onToggleStereo: {
+                        stereoMode.toggle()
+                        AppSettings.stereoMode = stereoMode
                     }
-                    .padding()
-
-                    Spacer()
-
-                    if let message = youTubeService.errorMessage, !message.isEmpty {
-                        Text(message)
-                            .font(.caption)
-                            .foregroundStyle(.orange)
-                            .multilineTextAlignment(.center)
-                            .padding(8)
-                            .background(.black.opacity(0.65), in: RoundedRectangle(cornerRadius: 10))
-                            .padding(.horizontal)
-                    }
-
-                    if showHelp {
-                        Text("Stick / D-pad: move focus\nL or stick click: open\nZL: back\n−: next section\nCapture: recenter")
-                            .font(.caption)
-                            .multilineTextAlignment(.leading)
-                            .padding()
-                            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                            .padding()
-                    }
-
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Label(joyConService.isConnected ? joyConService.controllerName : "Pair left Joy-Con in Bluetooth settings",
-                                  systemImage: "gamecontroller.fill")
-                                .font(.caption.bold())
-                            Text("L / stick click: select   ZL: back   −: section   Capture: recenter")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-                        .padding(10)
-                        .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: 12))
-
-                        Spacer()
-
-                        if joyConService.isLeftJoyCon {
-                            JoyConModelView(
-                                stickX: joyConService.stickX,
-                                stickY: joyConService.stickY,
-                                pressedButtons: joyConService.pressedButtons,
-                                interactive: false
-                            )
-                            .frame(width: 105, height: 135)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                            .allowsHitTesting(false)
-                        }
-                    }
-                    .padding()
-                }
+                )
+                .ignoresSafeArea()
             }
         }
         .sheet(isPresented: $showSearch) {
@@ -194,29 +130,6 @@ struct VRView: View {
                 selectedIndex = min(selectedIndex, newCount - 1)
             }
         }
-    }
-
-    @ViewBuilder
-    private var sceneView: some View {
-        if stereoMode {
-            HStack(spacing: 2) {
-                vrScene(eyeOffset: -0.07)
-                vrScene(eyeOffset: 0.07)
-            }
-        } else {
-            vrScene(eyeOffset: 0)
-        }
-    }
-
-    private func vrScene(eyeOffset: Float) -> some View {
-        VRMenuSceneView(
-            quaternion: motionService.displayQuaternion,
-            title: sceneTitle,
-            subtitle: sceneSubtitle,
-            items: visibleItems,
-            selectedIndex: visibleSelectedIndex,
-            eyeOffset: eyeOffset
-        )
     }
 
     // MARK: - Joy-Con actions
@@ -266,9 +179,9 @@ struct VRView: View {
         }
         if section != .home {
             activateSection(.home)
-            return
+        } else {
+            selectedIndex = 0
         }
-        showHelp.toggle()
     }
 
     private func cycleSection() {
@@ -283,7 +196,7 @@ struct VRView: View {
         channelMode = false
         selectedVideo = nil
         switch newSection {
-        case .home, .trending:
+        case .home, .trending, .library, .history, .yourVideos, .watchLater, .likedVideos:
             Task { @MainActor in await youTubeService.loadTrending() }
         case .subscriptions:
             Task { @MainActor in await youTubeService.loadSubscriptions() }
@@ -297,9 +210,9 @@ struct VRView: View {
         let last = allItems.count - 1
         switch direction {
         case .left:
-            selectedIndex = max(0, selectedIndex - 1)
+            selectedIndex = max(0, selectedIndex - gridColumns)
         case .right:
-            selectedIndex = min(last, selectedIndex + 1)
+            selectedIndex = min(last, selectedIndex + gridColumns)
         case .up:
             selectedIndex = max(0, selectedIndex - gridColumns)
         case .down:
